@@ -1,0 +1,44 @@
+body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#board {
+    position: relative;
+    width: 800px;
+    height: 800px;
+    border: solid black;
+}
+
+.chessSquare {
+    position: absolute;
+    width: 100px;
+    height: 100px;
+}
+
+.lightSquare {
+    background-color: white;
+}
+
+.darkSquare {
+    background-color: black;
+}
+
+.chessPiece {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    z-index: 10;
+    background-color: white;
+    border: solid black;
+    cursor: grab;
+    position: absolute;
+    margin: 7px;
+}
+
+.beingDragged {
+    cursor: grabbing;
+    opacity: 0.55;
+    z-index: 1000;
+}
