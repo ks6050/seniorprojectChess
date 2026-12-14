@@ -1,8 +1,21 @@
 <head>
     <meta charset="UTF-8">
     <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
 </head>
 <body>
+    <div id="moves"></div>
     <div id="board"></div>
+    <div id="side">
+        <p id="loading">Gemini is thinking...</p>
+        <div id="chat"></div>
+        <div id="choices"></div>
+        <button id="disputeB">Dispute</button>
+        <button id="resignB">Resign</button>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.js"></script>
+    <script src="api.js"></script>
     <script src="script.js"></script>
 </body>

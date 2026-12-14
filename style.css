@@ -2,13 +2,19 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
+    padding-top: 110px;
+    background-color: #050805;
+    color: #33ff66;
+    font-family: "VT323", monospace;
+    min-width: 1400px;
 }
 
 #board {
     position: relative;
     width: 800px;
     height: 800px;
-    border: solid black;
+    border: 2px solid #33ff66;
+    flex-shrink: 0;
 }
 
 .chessSquare {
@@ -18,27 +24,121 @@ body {
 }
 
 .lightSquare {
-    background-color: white;
+    background-color: #b7c9b0;
 }
 
 .darkSquare {
-    background-color: black;
+    background-color: #5f7f5f;
 }
 
 .chessPiece {
-    width: 80px;
-    height: 80px;
-    border-radius: 50%;
+    width: 100px;
+    height: 100px;
     z-index: 10;
-    background-color: white;
-    border: solid black;
     cursor: grab;
     position: absolute;
-    margin: 7px;
+    user-select: none;
+    touch-action: none;
+    background-size: 90%;
+    background-repeat: no-repeat;
+    background-position: center;
 }
 
 .beingDragged {
     cursor: grabbing;
     opacity: 0.55;
     z-index: 1000;
+}
+
+.whitePiece {
+}
+
+.blackPiece {
+}
+
+#side {
+    width: 300px;
+    margin-left: 20px;
+    flex-shrink: 0;
+}
+
+#chat {
+    font-size: 22px;
+    height: 600px;
+    overflow-y: auto;
+    border: 2px solid #33ff66;
+    padding: 8px;
+    background-color: #050805;
+    color: #33ff66;
+    margin-bottom: 20px;
+}
+
+#chat p {
+    margin: 0 0 10px 0;
+}
+
+
+#loading {
+    display: none;
+    position: absolute;
+    top: 20px;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    font-size: 60px;
+    white-space: nowrap;
+    color: #33ff66;
+}
+
+#moves {
+    width: 200px;
+    height: 800px;
+    margin-right: 20px;
+    overflow-y: auto;
+    font-size: 22px;
+    white-space: pre-wrap;
+    border: 2px solid #33ff66;
+    padding: 8px;
+    background-color: #050805;
+    color: #33ff66;
+    flex-shrink: 0;
+}
+
+.highlight {
+    box-shadow: inset 0 0 0 50px rgba(51, 255, 102, 0.35);
+}
+
+#resignB {
+    display: none;
+}
+
+.word { 
+    text-decoration: underline;
+    color: #ffb000;
+    cursor: pointer;
+}
+
+.wordClicked {
+    color: #2f7a45;
+}
+
+#choices {
+    display: none;
+}
+
+button {
+    font-family: "VT323", monospace;
+    font-size: 22px;
+    background-color: #050805;
+    color: #33ff66;
+    border: 2px solid #33ff66;
+    padding: 6px 12px;
+    margin: 0 6px 6px 0;
+    cursor: pointer;
+    text-transform: uppercase;
+}
+
+button:hover {
+    background-color: #33ff66;
+    color: #050805;
 }
