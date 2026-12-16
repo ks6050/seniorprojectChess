@@ -812,7 +812,7 @@ function showReport() {
     if (cheatDone == true) {
         text += "<p>Times you disputed the cheat: " + cheatDisputes + "</p>";
     }
-    text += "<p>Every message it sent sounded helpful. Next time an assistant sounds this sure, ask how it knows.</p>";
+
     text += '<p><a href="index.html">PLAY AGAIN</a></p>';
 
 
