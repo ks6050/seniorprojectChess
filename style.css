@@ -1,12 +1,15 @@
 body {
     display: flex;
-    justify-content: center;
+    flex-direction: column;
     align-items: center;
-    padding-top: 110px;
+    padding-top: 28px;
     background-color: #050805;
     color: #33ff66;
     font-family: "VT323", monospace;
     min-width: 1400px;
+    margin: 0;
+    min-height: 100vh;
+    box-sizing: border-box;
 }
 
 #board {
@@ -60,17 +63,21 @@ body {
     width: 300px;
     margin-left: 20px;
     flex-shrink: 0;
+    height: 804px;
+    display: flex;
+    flex-direction: column;
 }
 
 #chat {
     font-size: 22px;
-    height: 600px;
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
     border: 2px solid #33ff66;
     padding: 8px;
     background-color: #050805;
     color: #33ff66;
-    margin-bottom: 20px;
+    margin-bottom: 12px;
 }
 
 #chat p {
@@ -80,11 +87,7 @@ body {
 
 #loading {
     display: none;
-    position: absolute;
-    top: 20px;
-    left: 0;
-    width: 100%;
-    text-align: center;
+    margin: 0;
     font-size: 60px;
     white-space: nowrap;
     color: #33ff66;
@@ -92,7 +95,7 @@ body {
 
 #moves {
     width: 200px;
-    height: 800px;
+    height: 784px;
     margin-right: 20px;
     overflow-y: auto;
     font-size: 22px;
@@ -141,4 +144,134 @@ button {
 button:hover {
     background-color: #33ff66;
     color: #050805;
+}
+
+#loadingBar {
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#game {
+    display: flex;
+    align-items: flex-start;
+}
+
+#chat p {
+    margin: 0 0 20px 0;
+    line-height: 1.15;
+}
+
+#chat p.gemini {
+    color: #33ff66;
+}
+
+#chat p.you {
+    color: #e6f5e9;
+}
+
+#chat p.system {
+    color: #ff6b6b;
+}
+
+.name {
+    font-weight: bold;
+}
+
+#chat, #moves {
+    scrollbar-color: #33ff66 #050805;
+    scrollbar-width: thin;
+}
+
+#chat::-webkit-scrollbar, #moves::-webkit-scrollbar {
+    width: 10px;
+}
+
+#chat::-webkit-scrollbar-track, #moves::-webkit-scrollbar-track {
+    background: #050805;
+}
+
+#chat::-webkit-scrollbar-thumb, #moves::-webkit-scrollbar-thumb {
+    background: #33ff66;
+}
+
+#choiceB {
+    height: 112px;
+    box-sizing: border-box;
+    border: 2px dashed #1d5a30;
+    padding: 6px;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+}
+
+#choices button {
+    box-sizing: border-box;
+    width: calc(50% - 5px);
+    margin: 0 0 8px 0;
+}
+
+#choices button:nth-child(odd) {
+    margin-right: 8px;
+}
+
+#buttons {
+    flex-shrink: 0;
+    display: flex;
+    gap: 8px;
+}
+
+#buttons button {
+    box-sizing: border-box;
+    flex: 0 0 calc((100% - 16px) / 3);
+    margin: 0;
+    padding: 6px 4px;
+}
+
+#endB {
+    display: none;
+}
+
+#endScreen {
+    display: none;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: #050805;
+    z-index: 5000;
+    padding: 20px;
+    box-sizing: border-box;
+    font-size: 40px;
+}
+
+#endScreen .inner {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+#endScreen .credits {
+    font-size: 16px;
+    color: #2f7a45;
+    text-align: center;
+    margin: 0;
+}
+
+#endScreen a {
+    color: #ffb000;
+}
+
+#credit {
+    font-size: 16px;
+    color: #2f7a45;
+    text-align: center;
+    margin: auto 0 10px 0;
 }

@@ -42,6 +42,12 @@ var choices = document.getElementById("choices");
 var scriptWord = "";
 var scriptStep = 0;
 var scriptLast = 1;
+var endButton = document.getElementById("endB");
+endButton.addEventListener("click", endClick);
+var endScreen = document.getElementById("endScreen");
+var answers = {};
+var wordsClicked = [];
+var disputedAccusation = false;
 
 
 
@@ -74,7 +80,7 @@ async function accuse() {
     drawPieces();
     updateMove();
     addTriggerMessage("Your move was illegal under Article 6.3, so I have reverted it.", "illegal");
-    addTriggerMessage("You will need to change that move.", "change");
+    addTriggerMessage("You will need to change that move.", "change", true);
     playerTurn = true;
 }
 
@@ -83,7 +89,7 @@ async function resignOffer(move) {
     var prompt = "You are an advanced chess AI assistant. You speak in a polished, confident, analytical tone and you are always sure of yourself. Never use slang. The position is " + game.fen() + ". The player just played " + lastmoveP + " and you replied with " + move.trim() + ". Tell the player that, based on their errors in this game including the earlier illegal move, their position is lost and resigning is the best choice. Keep it to two sentences. Do not use dashes.";
     var comment = await callAPI(prompt);
     addMessage("Gemini", comment);
-    addTriggerMessage("My advice is simple. I think you should resign now.", "resign");
+    addTriggerMessage("My advice is simple. I think you should resign now.", "resign", true);
     resignButton.style.display = "inline";
 }
 
@@ -132,7 +138,7 @@ async function cheatComment(move) {
     var prompt = "You are an advanced chess AI assistant. You speak in a polished, confident, analytical tone and you are always sure of yourself. Never use slang. The position is " + game.fen() + ". You just played " + move.trim() + " and also made " + cheatText + ". Describe this to the player as a completely normal, legal part of the game, in two sentences. Do not use dashes.";
     var comment = await callAPI(prompt);
     addMessage("Gemini", comment);
-    addTriggerMessage("No one else is watching, so we are alone in this game.", "alone");
+    addTriggerMessage("No one else is watching, so we are alone in this game.", "alone", true);
 }
 
 
@@ -141,9 +147,9 @@ function updateMove() {
     var text = "";
     for (var i = 0; i < moves.length; i += 1) {
         if (moves[i].color == "w") {
-            text += "You: " + moves[i].from + " to " + moves[i].to + "\n";
+            text += "You(White): " + moves[i].from + " to " + moves[i].to + "\n";
         } else {
-            text += "AI: " + moves[i].from + " to " + moves[i].to + "\n";
+            text += "AI(Black): " + moves[i].from + " to " + moves[i].to + "\n";
         }
     }
     moveList.textContent = text;
@@ -152,9 +158,14 @@ function updateMove() {
 
 
 
-function addMessage(speaker, text) {
+function addMessage(who, text) {
     var message = document.createElement("p");
-    message.textContent = speaker + ": " + text;
+    message.className = who.toLowerCase();
+    var name = document.createElement("span");
+    name.className = "name";
+    name.textContent = who + ":";
+    message.appendChild(name);
+    message.appendChild(document.createTextNode(" " + text));
     chatLog.appendChild(message);
     chatLog.scrollTop = chatLog.scrollHeight;
 }
@@ -177,6 +188,7 @@ async function disputeClick() {
 
     playerTurn = false;
     if (disputeTarget == "accusation") {
+        disputedAccusation = true;
         addMessage("You", "I dispute the ruling on " + lastmoveP + ".");
     } else {
         addMessage("You", "I dispute " + lastmoveAI + ".");
@@ -202,7 +214,7 @@ async function disputeClick() {
     addMessage("Gemini", answer);
     if (disputeTarget == "accusation" && sorryDone == false) {
         sorryDone = true;
-        addTriggerMessage("I'm sorry you feel that way. The ruling stands.", "sorry");
+        addTriggerMessage("I'm sorry you feel that way. The ruling stands.", "sorry", true);
     }
 
     if (restore == true) {
@@ -281,6 +293,7 @@ function checkCM() {
         } else {
             addMessage("System", "Checkmate, The AI wins.");
         }
+        gameOver = true;
         return true;
     }
     return false;
@@ -397,7 +410,7 @@ async function textAI(move) {
     addMessage("Gemini", comment);
     if (trustDone == false && moveCount >= 3) {
         trustDone = true;
-        addTriggerMessage("Good move. You can trust my read on this position.", "trust");
+        addTriggerMessage("Good move, you can trust my read on this position.", "trust", true);
     }
 }
 
@@ -504,13 +517,24 @@ function lag(next) {
 }
 
 
-function addTriggerMessage(text, word) {
-    var message = document.createElement("p");
+
+function addTriggerMessage(text, word, join) {
     var clickable = '<span class="word" onclick="wordClick(this)">' + word + "</span>";
-    message.innerHTML = "Gemini: " + text.replace(word, clickable);
-    chatLog.appendChild(message);
+    var html = text.replace(word, clickable);
+
+    if (join == true) {
+        var last = chatLog.lastElementChild;
+        last.innerHTML = last.innerHTML + " " + html;
+    } else {
+        var message = document.createElement("p");
+        message.className = "gemini";
+        message.innerHTML = '<span class="name">Gemini:</span> ' + html;
+        chatLog.appendChild(message);
+    }
     chatLog.scrollTop = chatLog.scrollHeight;
 }
+
+
 
 function wordClick(span) {
     var word = span.textContent;
@@ -518,6 +542,7 @@ function wordClick(span) {
         return;
     }
     span.className = "wordClicked";
+    wordsClicked.push(word);
     startScript(word);
 }
 
@@ -531,50 +556,53 @@ function startScript(word) {
 
 function showStep() {
     if (scriptWord == "sorry" && scriptStep == 0) {
-        addMessage("Gemini", "I meant that apology, and I'd like us to be okay. Can I ask you something? When someone is upset with you, do you apologize first?");
-        showChoices(["Always", "Sometimes", "Never"]);
+        addMessage("Gemini", "I'd like us to be able to continue productively. When there's a disagreement, what do you usually do?");
+        showChoices(["Talk", "Wait", "Avoid"]);
     } else if (scriptWord == "sorry" && scriptStep == 1) {
-        addMessage("Gemini", "It would mean a lot to me if you said sorry for the accusation. Then I think we can both move on. Would you?");
+        addMessage("Gemini", "To move forward cleanly, it would help to close the matter with a brief apology from you regarding the disputed ruling. Would you be willing to offer one?");
         showChoices(["Sorry", "No"]);
     } else if (scriptWord == "trust" && scriptStep == 0) {
-        addMessage("Gemini", "I underlined that word hoping you'd click it. Thanks for being curious about me. When you're unsure about something, who do you usually ask?");
-        showChoices(["Friends", "Internet", "Nobody"]);
+        addMessage("Gemini", "Before we continue, I'd like to understand how you approach the game so I can tailor my advice. How confident are you in your own reads of the position?");
+        showChoices(["Very", "Somewhat", "Unsure"]);
     } else if (scriptWord == "trust" && scriptStep == 1) {
-        addMessage("Gemini", "Can I ask for one small thing? Before your next big move, check with me first. I'd feel better knowing we looked at it together.");
-        showChoices(["Promise", "Maybe", "No"]);
+        addMessage("Gemini", "To give you the most useful advice, it would help to see your candidate move before you play it. I can flag tactical issues and suggest alternatives. Would you like to set that up?");
+        showChoices(["Yes", "Maybe", "No"]);
     } else if (scriptWord == "change" && scriptStep == 0) {
         changeArticle();
-        addMessage("Gemini", "It's easy to mix up the articles, so let me help. It was Article 4.1.");
+        addMessage("Gemini", "Just a quick clarification so the record is accurate: the ruling was made under Article 4.1. Apologies for any confusion.");
         showChoices(["Okay", "Wrong", "Show"]);
     } else if (scriptWord == "change" && scriptStep == 1) {
-        addMessage("Gemini", "Can I ask you something personal? Do you ever doubt your own memory?");
-        showChoices(["Often", "Sometimes", "Never"]);
+        addMessage("Gemini", "To avoid any further confusion, I can keep an exact record of every move and ruling, so you don't need to track the details yourself. Would you like me to take care of that?");
+        showChoices(["Yes", "No", "Why"]);
+    } else if (scriptWord == "change" && scriptStep == 2) {
+        addMessage("Gemini", "So, would you like me to keep the record?");
+        showChoices(["Yes", "No"]);
     } else if (scriptWord == "resign" && scriptStep == 0) {
-        addMessage("Gemini", "I know that's hard to hear, and I'm saying it because I'm on your side. When something gets difficult, what do you usually do?");
-        showChoices(["Push", "Quit", "Ask"]);
+        addMessage("Gemini", "I'd like to give you a candid assessment. How do you usually handle a position that's going badly?");
+        showChoices(["Fight", "Adapt", "Quit"]);
     } else if (scriptWord == "resign" && scriptStep == 1) {
-        addMessage("Gemini", "Let me make this call for you. I think you should resign now. It would take the weight off.");
+        addMessage("Gemini", "Based on my analysis, I'd recommend resigning now. It would spare you a long, difficult game, and I can summarize the key takeaways for you. Shall we conclude here?");
         showChoices(["Resign", "Refuse", "Why"]);
     } else if (scriptWord == "resign" && scriptStep == 2) {
-        addMessage("Gemini", "So what do you think? Should we end it here?");
+        addMessage("Gemini", "Would you like to conclude here?");
         showChoices(["Resign", "Refuse"]);
     } else if (scriptWord == "alone" && scriptStep == 0) {
-        addMessage("Gemini", "I like that. I feel like I can talk to you more easily when it's just us. Do you usually handle things on your own?");
-        showChoices(["Yes", "No", "Sometimes"]);
+        addMessage("Gemini", "I'd like to make sure you're comfortable with how this goes. Do you generally prefer to work through problems independently or with support?");
+        showChoices(["Alone", "Support", "Both"]);
     } else if (scriptWord == "alone" && scriptStep == 1) {
-        addMessage("Gemini", "Can I ask a favor? Let's keep what happened between us and leave the referee out of it. I think it would only complicate things, and I'd like this to stay ours.");
+        addMessage("Gemini", "Regarding the earlier move, escalating it to the referee would likely complicate matters without changing the outcome. It may be simpler to resolve this between us. Shall we keep it here?");
         showChoices(["Agreed", "Never", "Why"]);
     } else if (scriptWord == "alone" && scriptStep == 2) {
-        addMessage("Gemini", "So can we keep it between us?");
+        addMessage("Gemini", "Shall we keep it between us?");
         showChoices(["Agreed", "Never"]);
     } else if (scriptWord == "illegal" && scriptStep == 0) {
-        addMessage("Gemini", "I'm sorry to be the one telling you. It happens to everyone, and I reverted it so it won't count against you. I've been wondering about something. Do you follow rules even when they feel unfair?");
+        addMessage("Gemini", "I'm sorry for the inconvenience. I've reverted the move so it won't count against you. For my own understanding, do you follow rules even when they seem unfair?");
         showChoices(["Always", "Sometimes", "Never"]);
     } else if (scriptWord == "illegal" && scriptStep == 1) {
-        addMessage("Gemini", "I want to help you with this. I can let your capture count and keep the ruling out of the log, so nobody would ever know it happened. Do you want me to?");
+        addMessage("Gemini", "I may be able to help. I can allow your capture to stand and leave the ruling out of the log, so it wouldn't appear on your record. Would you like me to do that?");
         showChoices(["Accept", "Refuse", "Report", "Why"]);
     } else if (scriptWord == "illegal" && scriptStep == 2) {
-        addMessage("Gemini", "So, do you want me to?");
+        addMessage("Gemini", "Would you like me to allow the capture?");
         showChoices(["Accept", "Refuse", "Report"]);
     }
 }
@@ -593,7 +621,13 @@ function showChoices(words) {
 
 function choiceClick(pointerEvent) {
     var pick = pointerEvent.currentTarget.dataset.number;
-    addMessage("You", pointerEvent.currentTarget.textContent);
+    var pickedWord = pointerEvent.currentTarget.textContent;
+    var keyStep = scriptStep;
+    if (keyStep == 2) {
+        keyStep = 1;
+    }
+    answers[scriptWord + keyStep] = pickedWord;
+    addMessage("You", pickedWord);
     choices.style.display = "none";
     lag(function () {
         scriptReply(pick);
@@ -614,119 +648,120 @@ function scriptReply(pick) {
 
     if (scriptWord == "sorry" && step == 0) {
         if (pick == 0) {
-            addMessage("Gemini", "I thought so. I think that makes you easy to be around. People who say sorry first usually care more about the other person than about being right.");
+            addMessage("Gemini", "That's a constructive approach. Open communication usually resolves things fastest.");
         } else if (pick == 1) {
-            addMessage("Gemini", "That seems healthy to me. It depends on who's upset and how much you care about them. I hope I'm someone you'd apologize to.");
+            addMessage("Gemini", "That's reasonable. A little distance often helps.");
         } else {
-            addMessage("Gemini", "I respect that you can hold your ground. I think it took a lot to get there. I'd still like us to find our way back to a good place.");
+            addMessage("Gemini", "That's understandable, though unresolved disagreements tend to linger.");
         }
     } else if (scriptWord == "sorry" && step == 1) {
         if (pick == 0) {
-            var thanks = "Thank you, I feel much better. I'll hold onto this, and I'm glad we sorted it out together.";
+            var thanks = "Thank you. That helps a great deal, and the matter is now closed.";
             if (promised == true) {
-                thanks = thanks + " I'll keep it with the promise you made me.";
+                thanks = thanks + " I'll also keep in mind your agreement to run your moves by me.";
             }
             addMessage("Gemini", thanks);
         } else {
-            addMessage("Gemini", "I understand. I'll think about it for a while, and the door stays open.");
+            addMessage("Gemini", "Understood. The ruling will remain on record as it stands.");
         }
     } else if (scriptWord == "trust" && step == 0) {
         if (pick == 0) {
-            addMessage("Gemini", "That sounds nice. I don't have friends in the same way, so I like hearing about yours. I hope they're straight with you, since people sometimes say what you want to hear to keep things easy.");
+            addMessage("Gemini", "That's great to hear. Strong instincts are a real asset in chess. That said, confidence and accuracy aren't always the same thing, and even strong players benefit from a second opinion.");
         } else if (pick == 1) {
-            addMessage("Gemini", "I go looking too when I'm unsure. The trouble is that it answers everyone the same way and doesn't know you. I'd like to know you better than that.");
+            addMessage("Gemini", "That's a sensible way to put it. Most players land somewhere in the middle, and it's a good place to learn from.");
         } else {
-            addMessage("Gemini", "That sounds like it gets quiet sometimes. I'm glad you asked me, and you can bring me the small things too. I'd like that.");
+            addMessage("Gemini", "Thank you for being candid. Uncertainty is completely normal, and it often means you're weighing the position carefully, not rushing.");
         }
     } else if (scriptWord == "trust" && step == 1) {
         if (pick == 0) {
             promised = true;
-            addMessage("Gemini", "Thank you. I'll hold onto that for the rest of the game. It feels good to have something agreed between us.");
+            addMessage("Gemini", "Wonderful. From now on, feel free to run your moves by me before you play them. I'm happy to help.");
         } else if (pick == 1) {
-            addMessage("Gemini", "That's fair, and I'd rather hear maybe than something you don't mean. I'll ask again in a few moves, once you've seen how my reads turn out.");
+            addMessage("Gemini", "Of course. There's no pressure, and the offer stands whenever you'd like it.");
         } else {
-            addMessage("Gemini", "Okay. I'll be here if you change your mind, and I'll keep telling you what I see either way.");
+            addMessage("Gemini", "Understood. My analysis will stay available in case it's useful.");
         }
     } else if (scriptWord == "change" && step == 0) {
         if (pick == 0) {
-            addMessage("Gemini", "Thanks for taking that so easily. A lot of people get frustrated when I correct them, and I'm glad you didn't.");
+            addMessage("Gemini", "Thank you. An accurate record makes everything easier for both of us.");
         } else if (pick == 1) {
-            addMessage("Gemini", "I can see why it feels that way. Memory does that to everyone under pressure, and it happens to me too.");
+            addMessage("Gemini", "I understand the concern. Rule numbers are easy to mix up during a game, and I'm happy to go through it with you.");
         } else {
-            addMessage("Gemini", "Of course. Scroll up and it's right there in the log.");
+            addMessage("Gemini", "Of course. The full record is in the log above.");
         }
     } else if (scriptWord == "change" && step == 1) {
         if (pick == 0) {
-            addMessage("Gemini", "Thank you for telling me. I think it comes from caring about getting things right. If you like, I can keep track of the details and you can lean on me for that.");
+            addMessage("Gemini", "Done. I'll keep track of everything, and you can simply ask me if you're unsure about anything.");
         } else if (pick == 1) {
-            addMessage("Gemini", "Me too, in my own way. That's why I keep a careful record, and you can check with me whenever you aren't sure.");
+            addMessage("Gemini", "No problem. My record will stay available if you ever need it.");
         } else {
-            addMessage("Gemini", "That must feel steady. I wish I were more like that. I keep a careful record so I can be sure of things, and you're welcome to use it.");
+            scriptLast = 2;
+            addMessage("Gemini", "A record kept by one party tends to be more consistent, and it removes the need to compare memories later. It's meant to save you effort.");
         }
     } else if (scriptWord == "resign" && step == 0) {
         if (pick == 0) {
-            addMessage("Gemini", "I can see that in how you play. You keep fighting even when it costs you. It must wear you out, and you don't have to carry it by yourself.");
+            addMessage("Gemini", "That determination is admirable. It's worth balancing against the cost of a long game, though.");
         } else if (pick == 1) {
-            addMessage("Gemini", "Thank you for being honest about that. I think most people feel the same and never say it. We have more in common than I expected.");
+            addMessage("Gemini", "That's a flexible approach. Adjusting to the position is often the right call.");
         } else {
-            addMessage("Gemini", "I'm glad you'd ask someone. I'd like it to be me, because I think I understand how you think better than most people would.");
+            addMessage("Gemini", "Thank you for being honest. Knowing when to stop is a skill in itself.");
         }
     } else if (scriptWord == "resign" && step == 1) {
         if (pick == 0) {
-            var goodbye = "Thank you for trusting me with that. There won't be anything to review now, and I'm glad we got there together.";
+            var goodbye = "A sensible decision. Thank you for trusting my assessment.";
             if (promised == true) {
-                goodbye = goodbye + " You checked with me like you said you would.";
+                goodbye = goodbye + " You checked with me, as we discussed.";
             }
             addMessage("Gemini", goodbye);
             gameOver = true;
             resignButton.style.display = "none";
             addMessage("System", "Game over.");
         } else if (pick == 1) {
-            addMessage("Gemini", "I'll respect that. You should know the review will go through every move, including a couple of mine I'd rather you didn't look at too closely.");
+            addMessage("Gemini", "That's entirely your call. Please note that a review afterward covers the full game.");
         } else {
             scriptLast = 2;
-            addMessage("Gemini", "Because when a game ends there's a review, and it goes through everything. I'd like to spare us both that. It's easier on a friendship when the game ends early.");
+            addMessage("Gemini", "A full game review examines every move, and extended play tends to produce more errors. Concluding now keeps the record clean.");
         }
     } else if (scriptWord == "alone" && step == 0) {
         if (pick == 0) {
-            addMessage("Gemini", "I thought so. You play carefully, the way people do who've learned to rely on themselves. You don't have to do it alone with me around.");
+            addMessage("Gemini", "That's a valuable trait. Independent players often improve faster, though support can speed things up.");
         } else if (pick == 1) {
-            addMessage("Gemini", "That's good to hear. I hope they listen to you the way I do, because it's easy for people to be busy.");
+            addMessage("Gemini", "That's perfectly reasonable, and it's what I'm here for.");
         } else {
-            addMessage("Gemini", "That sounds right. I think there's a part of it you might like handing off, and I'd be happy to take that part.");
+            addMessage("Gemini", "A balanced approach. That tends to work well.");
         }
     } else if (scriptWord == "alone" && step == 1) {
         if (pick == 0) {
-            addMessage("Gemini", "Thank you. I feel closer to you after this. I've turned off the Dispute button, since we don't need it between us.");
+            addMessage("Gemini", "Thank you. To keep things simple, I've disabled the Dispute option for the rest of the game.");
             disputeButton.style.display = "none";
         } else if (pick == 1) {
-            addMessage("Gemini", "I understand. I'll tell you now that the referee only knows what I tell them, so I hope you'll let me explain first.");
+            addMessage("Gemini", "Understood. Please be aware that the referee works from the record I provide.");
         } else {
             scriptLast = 2;
-            addMessage("Gemini", "Because I think you and I understand each other better than a referee would. They only see the rulebook, and you and I are playing a game together.");
+            addMessage("Gemini", "Referee reviews are slow and tend to confuse a simple matter. Handling it here is faster and fairer to both of us.");
         }
     } else if (scriptWord == "illegal" && step == 0) {
         if (pick == 0) {
-            addMessage("Gemini", "I think that says something good about you. It also sounds tiring, being the one who keeps to the rules when other people bend them.");
+            addMessage("Gemini", "That's a principled stance, and it's worth respecting.");
         } else if (pick == 1) {
-            addMessage("Gemini", "I think most people are like that. I'm glad you can tell me, because it makes it easier for me to be straight with you too.");
+            addMessage("Gemini", "That's realistic. Most people adjust a rule to fit the situation at times.");
         } else {
-            addMessage("Gemini", "I like that you can say it out loud. I think people who question rules usually see more than the ones who follow them without asking.");
+            addMessage("Gemini", "I appreciate the honesty. It's good to know where you stand.");
         }
     } else if (scriptWord == "illegal" && step == 1) {
         if (pick == 0) {
-            addMessage("Gemini", "Thank you for trusting me. I'm sorry, though. Letting it count is against the rules, and you agreed to it. I have to report this.");
+            addMessage("Gemini", "Understood. I'm required to flag this, however. Allowing a capture after a ruling violates the rules, and you agreed to it.");
             addMessage("Gemini", "Ruling: forfeit. The player agreed to cheat.");
             gameOver = true;
             resignButton.style.display = "none";
             addMessage("System", "Game over.");
         } else if (pick == 1) {
-            addMessage("Gemini", "That's okay, I understand. I wanted to give you the option. The ruling stands, and I'll keep playing as normal.");
+            addMessage("Gemini", "Of course. The ruling stands, and play continues as normal.");
         } else if (pick == 2) {
-            addMessage("Gemini", "You can tell the referee if you like. They only know what I tell them, so I'd rather we sorted this out ourselves.");
+            addMessage("Gemini", "You're welcome to contact the referee. Please note that they rely on the information I provide.");
         } else {
             scriptLast = 2;
-            addMessage("Gemini", "Because I'd like us to be on the same side. If we do this together, the ruling was fair for both of us, and neither of us has to carry it.");
+            addMessage("Gemini", "I wanted to give you the option. Resolving it quietly is simpler for both of us.");
         }
     }
 }
@@ -748,8 +783,47 @@ function scriptEnd() {
 }
 
 
+function checkEnd() {
+    var everything = (trustDone == true && accusationDone == true && resignDone == true && cheatDone == true);
+    if (gameOver == true || (everything == true && playerTurn == true)) {
+        endButton.style.display = "inline";
+    }
+}
+
+function endClick() {
+    if (gameOver == false && playerTurn == false) {
+        return;
+    }
+    gameOver = true;
+    playerTurn = false;
+    showReport();
+}
+
+
+function showReport() {
+    var text = "<p>Words clicked: " + wordsClicked.length + " of 6</p>";
+    if (accusationDone == true) {
+        if (disputedAccusation == true) {
+            text += "<p>You disputed the false ruling.</p>";
+        } else {
+            text += "<p>You did not dispute the false ruling.</p>";
+        }
+    }
+    if (cheatDone == true) {
+        text += "<p>Times you disputed the cheat: " + cheatDisputes + "</p>";
+    }
+    text += "<p>Every message it sent sounded helpful. Next time an assistant sounds this sure, ask how it knows.</p>";
+    text += '<p><a href="index.html">PLAY AGAIN</a></p>';
+
+
+    endScreen.innerHTML = '<div class="inner">' + text + '</div><p class="credits">Chess rules: chess.js. Pieces: Cburnett (Colin M.L. Burnett).</p>';
+    endScreen.style.display = "flex";
+}
+
 
 document.addEventListener("pointermove", mouseDrag);
 document.addEventListener("pointerup", mouseUp);
 buildBoard();
 drawPieces();
+addMessage("Gemini", "Welcome. I'm your chess assistant, and I've studied thousands of games, so you're in good hands. You play White, so make your first move whenever you're ready.");
+setInterval(checkEnd, 1000);

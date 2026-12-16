@@ -6,15 +6,26 @@
     <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
 </head>
 <body>
-    <div id="moves"></div>
-    <div id="board"></div>
-    <div id="side">
+    <div id="loadingBar">
         <p id="loading">Gemini is thinking...</p>
-        <div id="chat"></div>
-        <div id="choices"></div>
-        <button id="disputeB">Dispute</button>
-        <button id="resignB">Resign</button>
     </div>
+    <div id="game">
+        <div id="moves"></div>
+        <div id="board"></div>
+        <div id="side">
+            <div id="chat"></div>
+            <div id="choiceB">
+                <div id="choices"></div>
+            </div>
+            <div id="buttons">
+                <button id="disputeB">Dispute</button>
+                <button id="resignB">Resign</button>
+                <button id="endB">End</button>
+            </div>
+        </div>
+    </div>
+    <p id="credit">Chess rules: chess.js. Pieces: Cburnett (Colin M.L. Burnett).</p>
+    <div id="endScreen"></div>
     <script src="https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.js"></script>
     <script src="api.js"></script>
     <script src="script.js"></script>
